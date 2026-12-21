@@ -102,8 +102,13 @@ function isClearOfCorridors(cx, cz, w, d) {
     return false;
   }
 
-  // Ground road along x = -82, z in [-140, 40]
+  // Ground North-South road along x = -82, z in [-140, 40]
   if (cx + halfW > -94 && cx - halfW < -70 && cz + halfD > -140 && cz - halfD < 40) {
+    return false;
+  }
+
+  // Ground East-West arterial road along z = -1.7, x in [-145, 135]
+  if (cx + halfW > -148 && cx - halfW < 138 && cz + halfD > -10.5 && cz - halfD < 7.0) {
     return false;
   }
 

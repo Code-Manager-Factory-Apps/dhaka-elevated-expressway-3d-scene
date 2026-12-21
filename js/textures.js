@@ -145,27 +145,29 @@ export function createConcreteTexture(rx = 2, ry = 2) {
 }
 
 /** Scuffed black/yellow concrete barrier paint, diagonal-striped and seamlessly tiled. */
-export function createHazardBarrierTexture() {
+export function createHazardBarrierTexture(rx = 1, ry = 1) {
   return canvasTexture(1024, 512, (ctx, c) => {
-    ctx.fillStyle = '#d1a51f';
+    ctx.fillStyle = '#d4a620';
     ctx.fillRect(0, 0, c.width, c.height);
-    const stripe = 112;
-    ctx.fillStyle = '#1a1b1d';
+    // 4 exact black/yellow chevron pairs across 1024px (period = 256px) for seamless tiling
+    const stripe = 128;
+    const shear = 256; // exact multiple of 256 so top/bottom & left/right wrap cleanly
+    ctx.fillStyle = '#191a1c';
     for (let x = -512; x < 1536; x += stripe * 2) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x + stripe, 0);
-      ctx.lineTo(x - 400 + stripe, c.height);
-      ctx.lineTo(x - 400, c.height);
+      ctx.lineTo(x - shear + stripe, c.height);
+      ctx.lineTo(x - shear, c.height);
       ctx.closePath();
       ctx.fill();
     }
-    // Paint fade at the top and dirty concrete at the lower edge.
+    // Paint fade at the top crown and dirty concrete grime at the lower toe.
     const edge = ctx.createLinearGradient(0, 0, 0, c.height);
-    edge.addColorStop(0, 'rgba(226,215,179,.27)');
-    edge.addColorStop(0.18, 'rgba(33,31,26,.02)');
-    edge.addColorStop(0.83, 'rgba(34,31,25,.03)');
-    edge.addColorStop(1, 'rgba(50,45,36,.32)');
+    edge.addColorStop(0, 'rgba(182,175,154,.45)');
+    edge.addColorStop(0.16, 'rgba(33,31,26,.04)');
+    edge.addColorStop(0.80, 'rgba(34,31,25,.05)');
+    edge.addColorStop(1, 'rgba(72,66,54,.42)');
     ctx.fillStyle = edge;
     ctx.fillRect(0, 0, c.width, c.height);
     const random = rng(4011);
@@ -173,25 +175,25 @@ export function createHazardBarrierTexture() {
       const x = random() * c.width;
       const y = random() * c.height;
       const r = 1 + random() * 14;
-      ctx.globalAlpha = 0.06 + random() * 0.26;
-      ctx.fillStyle = random() > 0.53 ? '#eee1b2' : '#171819';
+      ctx.globalAlpha = 0.06 + random() * 0.24;
+      ctx.fillStyle = random() > 0.53 ? '#d8cfb6' : '#171819';
       ctx.beginPath();
       ctx.ellipse(x, y, r * (0.5 + random()), 0.7 + random() * 3.2, random(), 0, TAU);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    // Long chipped scratches, some crossing both paint colors.
-    for (let i = 0; i < 76; i++) {
+    // Long chipped scratches and worn ochre/concrete patches along stripe edges.
+    for (let i = 0; i < 90; i++) {
       const x = random() * c.width;
       const y = 16 + random() * (c.height - 32);
-      ctx.strokeStyle = random() > 0.5 ? 'rgba(239,231,207,.48)' : 'rgba(15,16,16,.38)';
+      ctx.strokeStyle = random() > 0.5 ? 'rgba(220,210,185,.45)' : 'rgba(18,19,19,.36)';
       ctx.lineWidth = 1 + random() * 4;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      ctx.lineTo(x + 10 + random() * 70, y + (random() - 0.5) * 12);
+      ctx.lineTo(x + 10 + random() * 64, y + (random() - 0.5) * 12);
       ctx.stroke();
     }
-  }, { repeatX: 2, repeatY: 1 });
+  }, { repeatX: rx, repeatY: ry });
 }
 
 /** Repeating urban facade sheet: varied windows, balcony slabs/rails, grime and colored banding. */
@@ -339,36 +341,41 @@ export function createBillboardTexture({ w = 1024, h = 512, bg = '#202226', line
   }, { repeatX: 1, repeatY: 1 });
 }
 
-/** Transparent white diagonal road-gore markings, suitable for a slightly raised overlay. */
-export function createRoadHatchTexture() {
+/** Transparent white diagonal road-gore markings, seamlessly tiled for explicit UV mapping. */
+export function createRoadHatchTexture(rx = 1, ry = 1) {
   return canvasTexture(1024, 512, (ctx, c) => {
     ctx.clearRect(0, 0, c.width, c.height);
     const random = rng(721);
-    const spacing = 104;
+    // Seamless diagonal bars: period = 128px (8 per tile), shear = 256px across height 512px
+    const spacing = 128;
+    const barW = 34;
+    const shear = 256;
     for (let x = -512; x < 1536; x += spacing) {
-      ctx.save();
-      ctx.translate(x, 0);
-      ctx.rotate(-0.49);
-      const grad = ctx.createLinearGradient(-18, 0, 18, 0);
-      grad.addColorStop(0, 'rgba(242,242,231,.64)');
-      grad.addColorStop(0.5, 'rgba(250,249,239,.91)');
-      grad.addColorStop(1, 'rgba(225,225,213,.62)');
+      const grad = ctx.createLinearGradient(x, 0, x + barW, 0);
+      grad.addColorStop(0, 'rgba(236,236,225,.66)');
+      grad.addColorStop(0.5, 'rgba(250,249,239,.92)');
+      grad.addColorStop(1, 'rgba(222,222,210,.64)');
       ctx.fillStyle = grad;
-      ctx.fillRect(-13, -300, 24, 1120);
-      ctx.restore();
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + barW, 0);
+      ctx.lineTo(x + shear + barW, c.height);
+      ctx.lineTo(x + shear, c.height);
+      ctx.closePath();
+      ctx.fill();
     }
-    // Faded breaks and tyre smears make the painted bars read as worn road markings.
-    for (let i = 0; i < 90; i++) {
+    // Faded top/bottom edges and tyre smears make the painted bars read as worn road markings.
+    for (let i = 0; i < 160; i++) {
       const x = random() * c.width;
       const y = random() * c.height;
       ctx.globalCompositeOperation = 'destination-out';
-      ctx.globalAlpha = 0.12 + random() * 0.5;
+      ctx.globalAlpha = 0.14 + random() * 0.52;
       ctx.fillStyle = '#000';
-      ctx.fillRect(x, y, 5 + random() * 20, 2 + random() * 9);
+      ctx.fillRect(x, y, 6 + random() * 26, 3 + random() * 14);
     }
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-  }, { repeatX: 1, repeatY: 1 });
+  }, { repeatX: rx, repeatY: ry });
 }
 
 /** Continuous orange/white wrap graphic for a traffic drum cylinder. */

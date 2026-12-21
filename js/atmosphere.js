@@ -150,7 +150,9 @@ export function buildAtmosphere(scene, renderer) {
   sunLight.position.copy(sunDir).multiplyScalar(180).add(new THREE.Vector3(10, 6, -20));
   sunLight.target.position.set(10, 6, -20);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  const isCompactViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
+  const shadowSize = isCompactViewport ? 1024 : 2048;
+  sunLight.shadow.mapSize.set(shadowSize, shadowSize);
   sunLight.shadow.camera.left = -125;
   sunLight.shadow.camera.right = 125;
   sunLight.shadow.camera.top = 110;

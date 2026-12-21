@@ -13,9 +13,10 @@ export function buildTraffic() {
   const mats = createSharedMaterials();
   const animated = [];
 
-  // 1. Hero Parked White SUV at [-42, 0, -2] (visible bottom-right in View 1)
+  // 1. Hero Parked White SUV parked on the paved north carriageway curbside lane
+  //    of the East-West road (z in [-8.7, -2.425], well clear of the raised median at z = -1.7)
   const heroSUV = createSUV(0xf0f1ee, mats);
-  heroSUV.group.position.set(-42, WORLD.groundY, -2);
+  heroSUV.group.position.set(-42, WORLD.groundY + 0.02, -7.1);
   heroSUV.group.rotation.y = Math.PI / 2;
   group.add(heroSUV.group);
 
@@ -61,24 +62,25 @@ export function buildTraffic() {
     });
   }
 
-  // 3. Ground Road Traffic along x = -82 (y = 0, z: -120 .. 20)
+  // 3. Ground Road Traffic aligned with the paved North-South road at x = -82
+  //    (paved width x in [-88, -76], z in [-135, +35], crossing open junction at z = -1.7)
   const groundSpawns = [
-    // Southbound (+Z) along x = -83.8
-    { type: 'sedan', color: 0x26292e, x: -83.8, z: -92, dir: 1, speed: 9.5 },
-    { type: 'cng', x: -83.9, z: -56, dir: 1, speed: 8.0 },
-    { type: 'suv', color: 0xdcded8, x: -83.8, z: -26, dir: 1, speed: 10.0 },
-    { type: 'sedan', color: 0x6f767d, x: -83.8, z: 2, dir: 1, speed: 9.5 },
+    // Southbound (+Z) centered in west paved lane (x = -84.6)
+    { type: 'sedan', color: 0x26292e, x: -84.6, z: -92, dir: 1, speed: 9.5 },
+    { type: 'cng', x: -84.6, z: -56, dir: 1, speed: 8.0 },
+    { type: 'suv', color: 0xdcded8, x: -84.6, z: -26, dir: 1, speed: 10.0 },
+    { type: 'sedan', color: 0x6f767d, x: -84.6, z: 2, dir: 1, speed: 9.5 },
 
-    // Northbound (-Z) along x = -80.2
-    { type: 'cng', x: -80.1, z: -12, dir: -1, speed: 8.2 },
-    { type: 'sedan', color: 0xe6e5e0, x: -80.2, z: -38, dir: -1, speed: 10.5 },
-    { type: 'bus', color: 0x276b45, stripe: 0xe6e4de, x: -80.2, z: -74, dir: -1, speed: 8.5 },
-    { type: 'suv', color: 0x2d435a, x: -80.2, z: -108, dir: -1, speed: 10.0 },
+    // Northbound (-Z) centered in east paved lane (x = -79.4)
+    { type: 'cng', x: -79.4, z: -12, dir: -1, speed: 8.2 },
+    { type: 'sedan', color: 0xe6e5e0, x: -79.4, z: -38, dir: -1, speed: 10.5 },
+    { type: 'bus', color: 0x276b45, stripe: 0xe6e4de, x: -79.4, z: -74, dir: -1, speed: 8.5 },
+    { type: 'suv', color: 0x2d435a, x: -79.4, z: -108, dir: -1, speed: 10.0 },
   ];
 
   for (const spec of groundSpawns) {
     const vehicle = spawnVehicle(spec, mats);
-    vehicle.group.position.set(spec.x, WORLD.groundY, spec.z);
+    vehicle.group.position.set(spec.x, WORLD.groundY + 0.02, spec.z);
     vehicle.group.rotation.y = spec.dir > 0 ? 0 : Math.PI;
     group.add(vehicle.group);
 

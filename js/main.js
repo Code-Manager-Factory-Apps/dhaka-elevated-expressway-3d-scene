@@ -21,6 +21,16 @@ const REF_ASSETS = {
   }
 };
 
+const REF_ASPECT = 1.38;
+
+function computeResponsiveFov(baseFov, aspect) {
+  if (!aspect || aspect >= REF_ASPECT) return baseFov;
+  const halfRad = THREE.MathUtils.degToRad(baseFov * 0.5);
+  const targetHalfTanH = Math.tan(halfRad) * REF_ASPECT;
+  const vHalfRad = Math.atan(targetHalfTanH / Math.max(aspect, 0.35));
+  return THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vHalfRad * 2), baseFov, 108);
+}
+
 function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
@@ -29,12 +39,13 @@ function init() {
   const canvas = document.getElementById('scene-canvas');
   if (!canvas) return;
 
+  const isCompactViewport = window.innerWidth <= 768 || (navigator.maxTouchPoints > 0 && window.innerWidth <= 900);
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
     powerPreference: 'high-performance'
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompactViewport ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -48,9 +59,11 @@ function init() {
   scene.add(worldGroup);
 
   const initialPreset = CAMERA_PRESETS[0];
+  let activeBaseFov = initialPreset.fov;
+  const initialAspect = window.innerWidth / window.innerHeight;
   const camera = new THREE.PerspectiveCamera(
-    initialPreset.fov,
-    window.innerWidth / window.innerHeight,
+    computeResponsiveFov(activeBaseFov, initialAspect),
+    initialAspect,
     0.3,
     1500
   );
@@ -59,7 +72,8 @@ function init() {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.06;
-  controls.maxPolarAngle = Math.PI * 0.495;
+  // Allow upward sightlines (view1 ~93.7°, view2 ~92.3°, street ~99.8°) while preventing inverted zenith flips
+  controls.maxPolarAngle = Math.PI * 0.65;
   controls.minDistance = 2;
   controls.maxDistance = 320;
   controls.target.set(...initialPreset.target);
@@ -174,6 +188,9 @@ function init() {
     const preset = CAMERA_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
 
+    activeBaseFov = preset.fov;
+    const targetFov = computeResponsiveFov(activeBaseFov, camera.aspect);
+
     presetBtns.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.preset === preset.id);
     });
@@ -187,7 +204,7 @@ function init() {
       transition = null;
       camera.position.set(...preset.pos);
       controls.target.set(...preset.target);
-      camera.fov = preset.fov;
+      camera.fov = targetFov;
       camera.updateProjectionMatrix();
       controls.update();
       return;
@@ -201,7 +218,7 @@ function init() {
       fromTarget: controls.target.clone(),
       toTarget: new THREE.Vector3(...preset.target),
       fromFov: camera.fov,
-      toFov: preset.fov
+      toFov: targetFov
     };
   }
 
@@ -293,7 +310,10 @@ function init() {
   });
 
   window.addEventListener('resize', () => {
+    const compact = window.innerWidth <= 768 || (navigator.maxTouchPoints > 0 && window.innerWidth <= 900);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2));
     camera.aspect = window.innerWidth / window.innerHeight;
+    camera.fov = computeResponsiveFov(activeBaseFov, camera.aspect);
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
@@ -325,6 +345,9 @@ function init() {
     }
 
     controls.update();
+    if (camera.position.y < 0.6) {
+      camera.position.y = 0.6;
+    }
 
     if (atmosphere?.update) atmosphere.update(dt, elapsed, camera);
     if (ramp?.update) ramp.update(dt, elapsed);
